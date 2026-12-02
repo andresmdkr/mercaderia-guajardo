@@ -119,7 +119,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $releases = gh api "repos/$($env:GITHUB_REPOSITORY)/releases?per_page=100" | ConvertFrom-Json | Where-Object { $_.tag_name -eq $env:GITHUB_REF_NAME }
+          # La lista de versiones de GitHub tarda en mostrar una recién creada (en la 1.3.1 seguía sin aparecer minutos
+          # después): se reintenta un rato y, si no aparece, se toma la versión por su etiqueta. Más de una sigue siendo error.
+          $releases = @()
+          for ($i = 1; $i -le 12 -and @($releases).Count -eq 0; $i++) {
+            if ($i -gt 1) { Start-Sleep -Seconds 10 }
+            $releases = @(gh api "repos/$($env:GITHUB_REPOSITORY)/releases?per_page=100" | ConvertFrom-Json | Where-Object { $_.tag_name -eq $env:GITHUB_REF_NAME })
+          }
+          if (@($releases).Count -eq 0) {
+            Write-Host 'La lista de versiones todavía no la muestra: se busca por la etiqueta'
+            $byTag = gh api "repos/$($env:GITHUB_REPOSITORY)/releases/tags/$($env:GITHUB_REF_NAME)"
+            if ($LASTEXITCODE -ne 0) { throw "No hay ninguna versión con la etiqueta $($env:GITHUB_REF_NAME)" }
+            $releases = @($byTag | ConvertFrom-Json)
+          }
           if (@($releases).Count -ne 1) { throw "Hay $(@($releases).Count) versiones con la etiqueta $($env:GITHUB_REF_NAME); tiene que haber una sola" }
           $names = @($releases[0].assets | ForEach-Object { $_.name })
           Write-Host ("Archivos de la versión: " + ($names -join ', '))
