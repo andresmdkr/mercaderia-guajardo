@@ -16,7 +16,8 @@ export default function useCustomerSearch(inputValue) {
       setLoading(true);
       try {
         const result = await fetchCustomers({ search: inputValue.trim() || undefined, limit: MAX_OPTIONS, active: true });
-        if (!cancelled) setOptions(result.items);
+        // Si la respuesta llega vacía o cortada no trae items: se muestra la lista vacía en vez de romper el Autocomplete.
+        if (!cancelled) setOptions(Array.isArray(result?.items) ? result.items : []);
       } catch {
         if (!cancelled) setOptions([]);
       } finally {

@@ -264,4 +264,11 @@ describe('robustez de la API', () => {
     const accents = (await api.get('/api/customers?search=' + encodeURIComponent('robústo'))).data;
     assert.ok(Array.isArray(accents.items));
   });
+
+  it('las respuestas de la API no se guardan en la caché del navegador', async () => {
+    for (const pathname of ['/api/products?search=l', '/api/customers', '/api/categories', '/api/health', '/api/no-existe']) {
+      const response = await api.get(pathname);
+      assert.equal(response.headers.get('cache-control'), 'no-store', pathname);
+    }
+  });
 });

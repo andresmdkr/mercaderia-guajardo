@@ -20,7 +20,8 @@ export default function useProductSearch(inputValue, { includeInactive = false }
           limit: MAX_OPTIONS,
           active: includeInactive ? undefined : true,
         });
-        if (!cancelled) setOptions(result.items);
+        // Si la respuesta llega vacía o cortada no trae items: se muestra la lista vacía en vez de romper el Autocomplete.
+        if (!cancelled) setOptions(Array.isArray(result?.items) ? result.items : []);
       } catch {
         if (!cancelled) setOptions([]);
       } finally {

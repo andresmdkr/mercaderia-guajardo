@@ -19,6 +19,12 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cookieParser());
+// Las respuestas de la API son datos del momento (stock, precios, ventas): el navegador no las guarda en su caché.
+// Además, en la PC del negocio una búsqueda repetida que salía de la caché llegaba vacía y rompía el buscador.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 app.get('/api/health', async (req, res) => {
   try {

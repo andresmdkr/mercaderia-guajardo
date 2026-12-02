@@ -16,7 +16,7 @@ export default function useCategories() {
       try {
         const result = await fetchCategories();
         if (!cancelled) {
-          setCategories(result);
+          setCategories(Array.isArray(result) ? result : []);
           setError(null);
         }
       } catch (err) {
